@@ -1,44 +1,49 @@
-import streamlit as st
 import joblib
+import streamlit as st
 
-# Page Config
-st.set_page_config(page_title="Jarvis Sentiment AI", page_icon="🧠")
+from train_model import clean_text
 
-# Custom CSS for a modern look
-st.markdown("""
+st.set_page_config(page_title="Sentiment Analyzer", page_icon="🧠", layout="centered")
+
+st.markdown(
+    """
     <style>
     .main { background-color: #f5f7fb; }
     .stButton>button { width: 100%; border-radius: 20px; background-color: #2c2c30; color: white; }
-    .sentiment-box { padding: 20px; border-radius: 15px; text-align: center; font-size: 24px; font-weight: bold; }
+    .sentiment-box { padding: 20px; border-radius: 15px; text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 1rem; }
     </style>
-    """, unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True,
+)
 
-st.title("🧠 Jarvis Sentiment AI")
-st.write("Analyze the emotional tone of your text instantly using a Scikit-Learn Pipeline.")
+st.title("🧠 Sentiment Analyzer")
+st.write("Type a sentence and the model labels it positive or negative.")
 
-# Load the trained model
 try:
-    model = joblib.load('sentiment_model.pkl')
-except:
-    st.error("Model not found! Please run train_model.py first.")
+    model = joblib.load("sentiment_model.pkl")
+except FileNotFoundError:
+    st.error("No model found. Run `python train_model.py` once, then reload this page.")
     st.stop()
 
-# User Input
-user_text = st.text_area("Enter text to analyze:", placeholder="Type something like 'I love this project!'")
+user_text = st.text_area("Text to analyze", placeholder="I love this project!")
 
-if st.button("Analyze Sentiment"):
-    if user_text.strip() == "":
-        st.warning("Please enter some text first!")
+if st.button("Analyze"):
+    if not user_text.strip():
+        st.warning("Enter some text first.")
     else:
-        # Prediction
-        prediction = model.predict([user_text])[0]
-        probability = model.predict_proba([user_text])[0]
-
-        conf = max(probability) * 100
+        cleaned = clean_text(user_text)
+        prediction = model.predict([cleaned])[0]
+        confidence = max(model.predict_proba([cleaned])[0]) * 100
 
         if prediction == 1:
-            st.markdown(f'<div class="sentiment-box" style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;">Positive ❤️ ({conf:.1f}%)</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="sentiment-box" style="background-color:#d4edda;color:#155724;border:1px solid #c3e6cb;">Positive ({confidence:.1f}%)</div>',
+                unsafe_allow_html=True,
+            )
         else:
-            st.markdown(f'<div class="sentiment-box" style="background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;">Negative 💔 ({conf:.1f}%)</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="sentiment-box" style="background-color:#f8d7da;color:#721c24;border:1px solid #f5c6cb;">Negative ({confidence:.1f}%)</div>',
+                unsafe_allow_html=True,
+            )
 
-st.info("This model uses a TF-IDF Vectorizer and Logistic Regression.")
+st.caption("TF-IDF vectorizer + Multinomial Naive Bayes, trained on 10 seed sentences.")
